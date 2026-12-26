@@ -1,0 +1,33 @@
+name: build-exe
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build COMB.exe
+        shell: cmd
+        run: |
+          mkdir out
+          "%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /optimize+ /codepage:65001 /out:out\COMB.exe /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /win32icon:app.ico /resource:logo.png,logo.png /resource:combine.lsp,combine.lsp Program.cs
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: COMB
+          path: out/COMB.exe
+
+      # با زدن تگ (مثلاً v4.0) فایل COMB.exe به‌صورت Release هم منتشر می‌شود
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: out/COMB.exe
